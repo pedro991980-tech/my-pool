@@ -1,0 +1,1567 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MYPOOLquote — Configuratore 3D & Catalogo Liner Multi-Marca</title>
+
+    <!-- Librerie Three.js, OrbitControls e jsPDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body {
+            margin: 0;
+            background: #070b14;
+            color: #e2e8f0;
+            padding: 16px;
+        }
+        .app-shell {
+            max-width: 1280px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1.15fr 1fr;
+            gap: 18px;
+        }
+        @media (max-width: 980px) {
+            .app-shell { grid-template-columns: 1fr; }
+        }
+        .card {
+            background: #0f172a;
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            border-radius: 14px;
+            padding: 16px;
+        }
+        h1 { margin: 0 0 4px; font-size: 20px; color: #38bdf8; }
+        h2 { margin: 0 0 10px; font-size: 16px; color: #f8fafc; }
+        .subtitle { margin: 0 0 14px; font-size: 13px; color: #94a3b8; }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .field { display: flex; flex-direction: column; gap: 4px; }
+        .field.full { grid-column: span 2; }
+        label { font-size: 12px; color: #cbd5e1; font-weight: 600; }
+        input[type="text"], input[type="number"], select {
+            background: #1e293b;
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            border-radius: 8px;
+            padding: 8px 10px;
+            color: #f8fafc;
+            font-size: 13px;
+        }
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #1e293b;
+            padding: 8px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .warning-box {
+            display: none;
+            margin-top: 8px;
+            padding: 8px 10px;
+            border-radius: 8px;
+            background: rgba(245, 158, 11, 0.15);
+            border: 1px solid rgba(245, 158, 11, 0.5);
+            color: #fbbf24;
+            font-size: 12px;
+        }
+
+        /* Catalogo Liner Multi-Marca */
+        .catalog-filters {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1.2fr;
+            gap: 8px;
+            margin-top: 6px;
+        }
+        @media (max-width: 600px) {
+            .catalog-filters { grid-template-columns: 1fr; }
+        }
+        .selected-liner-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 8px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            background: rgba(14, 165, 233, 0.14);
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            font-size: 12.5px;
+        }
+        .liner-table-wrapper {
+            max-height: 275px;
+            overflow-y: auto;
+            margin-top: 8px;
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            border-radius: 10px;
+            background: #0b1222;
+        }
+        .liner-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12.5px;
+        }
+        .liner-table thead th {
+            position: sticky;
+            top: 0;
+            background: #162036;
+            color: #94a3b8;
+            font-size: 11.5px;
+            padding: 8px;
+            text-align: left;
+            z-index: 2;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+        }
+        .liner-table tbody tr {
+            cursor: pointer;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+            transition: background 0.15s;
+        }
+        .liner-table tbody tr:hover {
+            background: rgba(56, 189, 248, 0.12);
+        }
+        .liner-table tbody tr.selected {
+            background: rgba(14, 165, 233, 0.25);
+        }
+        .liner-table td {
+            padding: 7px 8px;
+            vertical-align: middle;
+        }
+        .swatch-box {
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            border: 2px solid rgba(255, 255, 255, 0.28);
+            vertical-align: middle;
+        }
+        .badge-tag {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 5px;
+            font-size: 10.5px;
+            font-weight: 600;
+            background: rgba(148, 163, 184, 0.18);
+            color: #cbd5e1;
+        }
+
+        /* Visualizzatore 3D */
+        #canvas-container {
+            width: 100%;
+            height: 360px;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #070b14;
+            border: 1px solid rgba(56, 189, 248, 0.35);
+        }
+        .camera-presets-bar {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .camera-preset-btn {
+            flex: 1;
+            padding: 9px 8px;
+            background: #1e293b;
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            border-radius: 10px;
+            color: #cbd5e1;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .camera-preset-btn:hover { border-color: #38bdf8; color: #fff; }
+        .camera-preset-btn.active {
+            background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+            color: #fff;
+            border-color: transparent;
+        }
+        .snapshot-bar {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-top: 10px;
+        }
+        #snapshot3DPreview {
+            display: none;
+            width: 100%;
+            max-height: 150px;
+            object-fit: cover;
+            border-radius: 10px;
+            margin-top: 10px;
+            border: 1px solid rgba(56, 189, 248, 0.35);
+        }
+
+        /* Tabella Preventivo */
+        .quote-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 8px;
+            font-size: 12.5px;
+        }
+        .quote-table th, .quote-table td {
+            padding: 7px 6px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+            text-align: left;
+        }
+        .quote-table th { color: #94a3b8; font-size: 11.5px; }
+        .totals-box {
+            margin-top: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 4px;
+            font-size: 13px;
+        }
+        .grand-total { font-size: 17px; font-weight: 800; color: #38bdf8; }
+        .pdf-btn {
+            width: 100%;
+            margin-top: 14px;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: #fff;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .pdf-btn:hover { opacity: 0.95; }
+    </style>
+</head>
+<body>
+
+<div class="app-shell">
+    <!-- COLONNA SINISTRA: CONFIGURATORE, CATALOGO LINER & PREVENTIVO -->
+    <div class="card">
+        <h1>MYPOOLquote 3D</h1>
+        <p class="subtitle">Configuratore multi-marca con anteprima 3D, catalogo rivestimenti e preventivo PDF</p>
+
+        <div class="form-grid">
+            <div class="field">
+                <label for="clientName">Cliente</label>
+                <input type="text" id="clientName" value="Mario Rossi">
+            </div>
+            <div class="field">
+                <label for="projectRef">Riferimento Pratica</label>
+                <input type="text" id="projectRef" value="MPQ-2026-01">
+            </div>
+
+            <div class="field">
+                <label for="regionSelect">Regione / Valuta</label>
+                <select id="regionSelect" onchange="updateAll()">
+                    <option value="IT" selected>Italia (EUR — m)</option>
+                    <option value="FR">Francia (EUR — m)</option>
+                    <option value="US">USA (USD — ft)</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="poolType">Tipologia Vasca</label>
+                <select id="poolType" onchange="updateAll()">
+                    <option value="skimmer" selected>Skimmer</option>
+                    <option value="sfioratore">Sfioratore (Overflow)</option>
+                    <option value="fuoriterra">Fuori Terra</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="poolL">Lunghezza (m)</label>
+                <input type="number" id="poolL" value="8" min="3" max="20" step="0.5" oninput="updateAll()">
+            </div>
+            <div class="field">
+                <label for="poolW">Larghezza (m)</label>
+                <input type="number" id="poolW" value="4" min="2" max="12" step="0.5" oninput="updateAll()">
+            </div>
+
+            <div class="field">
+                <label for="poolH">Profondità (m)</label>
+                <input type="number" id="poolH" value="1.45" min="0.8" max="2.5" step="0.05" oninput="updateAll()">
+            </div>
+            <div class="field">
+                <label for="solariumArea">Area Solarium (m²)</label>
+                <input type="number" id="solariumArea" value="50" min="0" max="250" step="5" oninput="updateAll()">
+            </div>
+
+            <!-- SEZIONE CATALOGO LINER MULTI-MARCA -->
+            <div class="field full">
+                <label>Catalogo Rivestimenti / Liner (seleziona dalla tabella)</label>
+                <input type="hidden" id="selectedLinerId" value="elbe_elite_deepsea">
+
+                <div class="catalog-filters">
+                    <select id="filterBrand" onchange="onBrandFilterChange()">
+                        <option value="ALL">Tutte le Marche</option>
+                    </select>
+                    <select id="filterCollection" onchange="renderLinerCatalogTable()">
+                        <option value="ALL">Tutte le Collezioni</option>
+                    </select>
+                    <input type="text" id="filterSearch" placeholder="Cerca colore o codice..." oninput="renderLinerCatalogTable()">
+                </div>
+
+                <div id="selectedLinerBanner" class="selected-liner-banner"></div>
+
+                <div class="liner-table-wrapper">
+                    <table class="liner-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 38px;">Col.</th>
+                                <th>Marca / Collezione</th>
+                                <th>Modello & Codice</th>
+                                <th>Finitura / Spessore</th>
+                                <th style="text-align: right;">Prezzo/m²</th>
+                            </tr>
+                        </thead>
+                        <tbody id="linerCatalogBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="solarShower">Doccia Bordo Vasca</label>
+                <select id="solarShower" onchange="updateAll()">
+                    <option value="none">Nessuna</option>
+                    <option value="standard" selected>Doccia Standard</option>
+                    <option value="luxury">Doccia Design Curva</option>
+                </select>
+            </div>
+            <div class="field" style="justify-content: flex-end;">
+                <label class="checkbox-row">
+                    <input type="checkbox" id="poolSteps" checked onchange="updateAll()">
+                    <span>Gradini interni</span>
+                </label>
+            </div>
+
+            <div class="field">
+                <label class="checkbox-row">
+                    <input type="checkbox" id="poolLadder" checked onchange="updateAll()">
+                    <span>Scaletta inox / ponte</span>
+                </label>
+            </div>
+            <div class="field">
+                <label class="checkbox-row">
+                    <input type="checkbox" id="poolDivingBoard" onchange="updateAll()">
+                    <span>Trampolino zona profonda</span>
+                </label>
+            </div>
+            <div class="field full">
+                <div id="divingBoardWarning" class="warning-box"></div>
+            </div>
+        </div>
+
+        <hr style="border-color: rgba(148,163,184,0.2); margin: 14px 0;">
+
+        <h2>Riepilogo Economico</h2>
+        <table class="quote-table">
+            <thead>
+                <tr>
+                    <th>Codice</th>
+                    <th>Descrizione</th>
+                    <th style="text-align:right;">Q.tà</th>
+                    <th style="text-align:right;">Totale</th>
+                </tr>
+            </thead>
+            <tbody id="quoteItemsBody"></tbody>
+        </table>
+
+        <div class="totals-box">
+            <div>Subtotale: <strong id="quoteSubtotal">—</strong></div>
+            <div>Imposte: <strong id="quoteTax">—</strong></div>
+            <div class="grand-total">Totale: <span id="quoteGrandTotal">—</span></div>
+        </div>
+
+        <button type="button" class="pdf-btn" onclick="generatePDF()">Genera Preventivo PDF con Vista 3D</button>
+    </div>
+
+    <!-- COLONNA DESTRA: RENDERING 3D LIVE -->
+    <div class="card">
+        <h2>Anteprima 3D Interattiva</h2>
+        <p class="subtitle">Trascina per ruotare • Scorri per zoomare • Cambia liner nella tabella per aggiornare l'acqua</p>
+
+        <div id="canvas-container"></div>
+
+        <div class="camera-presets-bar">
+            <button type="button" class="camera-preset-btn active" id="camBtn_perspective" onclick="selectCameraPreset('perspective')">Prospettiva</button>
+            <button type="button" class="camera-preset-btn" id="camBtn_top" onclick="selectCameraPreset('top')">Dall'alto</button>
+            <button type="button" class="camera-preset-btn" id="camBtn_detail" onclick="selectCameraPreset('detail')">Dettaglio</button>
+        </div>
+
+        <div class="snapshot-bar">
+            <button type="button" class="camera-preset-btn" onclick="capture3DForQuote()">Cattura Vista 3D</button>
+            <span id="snapshot3DStatus" style="font-size: 12px; color: #94a3b8;">Nessuna vista salvata</span>
+        </div>
+
+        <img id="snapshot3DPreview" alt="Anteprima vista 3D catturata">
+    </div>
+</div>
+
+<script>
+// =========================================================================
+// 1. DATABASE MULTI-MARCA LINER & MEMBRANE ARMATE (DA CATALOGHI UFFICIALI)
+// =========================================================================
+const LINER_CATALOG = [
+    // --- ELBE Pool Surface® ---
+    { id: 'elbe_elite_deepsea',   brand: 'ELBE Pool Surface', collection: 'elite®',        name: 'Deep Sea 603',        code: '2001068', thickness: '1,5 mm', finish: 'Laccato Antimacchia', pattern: 'smooth', color: '#1d4ed8', priceEur: 52 },
+    { id: 'elbe_elite_bluesky',   brand: 'ELBE Pool Surface', collection: 'elite®',        name: 'Blue Sky 602',        code: '2001069', thickness: '1,5 mm', finish: 'Laccato Antimacchia', pattern: 'smooth', color: '#38bdf8', priceEur: 52 },
+    { id: 'elbe_elite_greyrock',  brand: 'ELBE Pool Surface', collection: 'elite®',        name: 'Grey Rock 798',       code: '2001073', thickness: '1,5 mm', finish: 'Laccato Antimacchia', pattern: 'stone',  color: '#64748b', priceEur: 52 },
+    { id: 'elbe_elite_sandbeach', brand: 'ELBE Pool Surface', collection: 'elite®',        name: 'Sand Beach 179',      code: '2001070', thickness: '1,5 mm', finish: 'Laccato Antimacchia', pattern: 'stone',  color: '#d6c7a9', priceEur: 52 },
+    { id: 'elbe_elite_arctic',    brand: 'ELBE Pool Surface', collection: 'elite®',        name: 'Arctic White 180',    code: '2001071', thickness: '1,5 mm', finish: 'Laccato Antimacchia', pattern: 'smooth', color: '#e2e8f0', priceEur: 52 },
+    { id: 'elbe_elite_black',     brand: 'ELBE Pool Surface', collection: 'elite®',        name: 'Black Stone 799',     code: '2001122', thickness: '1,5 mm', finish: 'Laccato Antimacchia', pattern: 'stone',  color: '#1e293b', priceEur: 52 },
+    { id: 'elbe_royal_louis',     brand: 'ELBE Pool Surface', collection: 'Royal',         name: 'Royal Louis 2064/1',  code: '2001192', thickness: '2,0 mm', finish: '3D Marmo Antiscivolo', pattern: 'stone', color: '#cbd5e1', priceEur: 66 },
+    { id: 'elbe_royal_victoria',  brand: 'ELBE Pool Surface', collection: 'Royal',         name: 'Royal Victoria 2064/2', code: '2001193', thickness: '2,0 mm', finish: '3D Marmo Antiscivolo', pattern: 'stone', color: '#94a3b8', priceEur: 66 },
+    { id: 'elbe_island_santorini',brand: 'ELBE Pool Surface', collection: 'ISLAND DREAMS', name: 'ISLAND Santorini 765',code: '2001176', thickness: '2,0 mm', finish: '3D Strutturato Classe C', pattern: 'stone', color: '#7dd3fc', priceEur: 64 },
+    { id: 'elbe_island_aruba',    brand: 'ELBE Pool Surface', collection: 'ISLAND DREAMS', name: 'ISLAND Aruba 153',    code: '2001175', thickness: '2,0 mm', finish: '3D Strutturato Classe C', pattern: 'stone', color: '#5eead4', priceEur: 64 },
+    { id: 'elbe_pearl_lagoon',    brand: 'ELBE Pool Surface', collection: 'PEARL',         name: 'PEARL Silver Lagoon', code: '2000939', thickness: '1,6 mm', finish: 'Perlato Riflettente', pattern: 'pearl',  color: '#2dd4bf', priceEur: 56 },
+    { id: 'elbe_pearl_blue',      brand: 'ELBE Pool Surface', collection: 'PEARL',         name: 'PEARL Blue 920/22',   code: '2000777', thickness: '1,6 mm', finish: 'Perlato Riflettente', pattern: 'pearl',  color: '#0284c7', priceEur: 56 },
+    { id: 'elbe_supra_mosaic',    brand: 'ELBE Pool Surface', collection: 'SUPRA printed', name: 'SUPRA Blue Mosaic',   code: '2001177', thickness: '1,5 mm', finish: 'Stampato Mosaico',    pattern: 'tile',   color: '#0ea5e9', priceEur: 47 },
+    { id: 'elbe_classic_turq',    brand: 'ELBE Pool Surface', collection: 'Classic',       name: 'Classic Turquoise 500', code: '2000057', thickness: '1,5 mm', finish: 'Monocolore Standard', pattern: 'smooth', color: '#14b8a6', priceEur: 38 },
+
+    // --- CEFIL POOL (Catalogo 2026) ---
+    { id: 'cefil_vic_bianco',     brand: 'CEFIL POOL',        collection: 'VICTORIA',      name: 'Bianco',              code: '149218193', thickness: '1,5 mm', finish: '3D Antislip Piastrella', pattern: 'tile', color: '#e2e8f0', priceEur: 61 },
+    { id: 'cefil_vic_perla',      brand: 'CEFIL POOL',        collection: 'VICTORIA',      name: 'Perla',               code: '149218196', thickness: '1,5 mm', finish: '3D Antislip Piastrella', pattern: 'tile', color: '#cbd5e1', priceEur: 61 },
+    { id: 'cefil_vic_grigio',     brand: 'CEFIL POOL',        collection: 'VICTORIA',      name: 'Grigio',              code: '149218194', thickness: '1,5 mm', finish: '3D Antislip Piastrella', pattern: 'tile', color: '#64748b', priceEur: 61 },
+    { id: 'cefil_vic_ocra',       brand: 'CEFIL POOL',        collection: 'VICTORIA',      name: 'Ocra',                code: '149218195', thickness: '1,5 mm', finish: '3D Antislip Piastrella', pattern: 'tile', color: '#d4b483', priceEur: 61 },
+    { id: 'cefil_ker_bluemoon',   brand: 'CEFIL POOL',        collection: 'KERAMIK',       name: 'Bluemoon',            code: '149218201', thickness: '1,5 mm', finish: '3D Antislip Gres',       pattern: 'tile', color: '#0369a1', priceEur: 63 },
+    { id: 'cefil_ker_sunlight',   brand: 'CEFIL POOL',        collection: 'KERAMIK',       name: 'Sunlight',            code: '149218202', thickness: '1,5 mm', finish: '3D Antislip Gres',       pattern: 'tile', color: '#5eead4', priceEur: 63 },
+    { id: 'cefil_ker_greenocean', brand: 'CEFIL POOL',        collection: 'KERAMIK',       name: 'Greenocean',          code: '149218204', thickness: '1,5 mm', finish: '3D Antislip Gres',       pattern: 'tile', color: '#0d9488', priceEur: 63 },
+    { id: 'cefil_onyx_emerald',   brand: 'CEFIL POOL',        collection: 'ONYX',          name: 'Emerald',             code: '149218198', thickness: '1,5 mm', finish: '3D Antislip Pietra',     pattern: 'stone',color: '#10b981', priceEur: 62 },
+    { id: 'cefil_onyx_capri',     brand: 'CEFIL POOL',        collection: 'ONYX',          name: 'Capri',               code: '149218197', thickness: '1,5 mm', finish: '3D Antislip Pietra',     pattern: 'stone',color: '#38bdf8', priceEur: 62 },
+    { id: 'cefil_onyx_manhattan', brand: 'CEFIL POOL',        collection: 'ONYX',          name: 'Manhattan',           code: '149218200', thickness: '1,5 mm', finish: '3D Antislip Cemento',    pattern: 'stone',color: '#475569', priceEur: 62 },
+    { id: 'cefil_nature_jade',    brand: 'CEFIL POOL',        collection: 'NATURE',        name: 'Jade',                code: '149218094', thickness: '1,5 mm', finish: '3D Antislip Naturale',   pattern: 'stone',color: '#2dd4bf', priceEur: 58 },
+    { id: 'cefil_passion_med',    brand: 'CEFIL POOL',        collection: 'PASSION',       name: 'Mediterráneo',        code: '149218171', thickness: '1,5 mm', finish: '3D Antislip Mosaico',    pattern: 'tile', color: '#0284c7', priceEur: 50 },
+    { id: 'cefil_classic_pool',   brand: 'CEFIL POOL',        collection: 'CLASSIC',       name: 'Pool (Azzurro)',      code: '149213539', thickness: '1,5 mm', finish: 'Liscio Standard',        pattern: 'smooth',color:'#38bdf8', priceEur: 37 },
+
+    // --- SOPREMAPOOL ---
+    { id: 'sop_3d_bali',          brand: 'SOPREMAPOOL',       collection: '3D',            name: 'Sensitive Bali',      code: '156988/SSBA', thickness: '1,8 mm', finish: 'Rilievo 3D Laccato',   pattern: 'stone', color: '#14b8a6', priceEur: 62 },
+    { id: 'sop_3d_balisabbia',    brand: 'SOPREMAPOOL',       collection: '3D',            name: 'Sensitive Bali Sabbia',code:'156988/SSBS', thickness: '1,8 mm', finish: 'Rilievo 3D Laccato',   pattern: 'stone', color: '#d6c7a9', priceEur: 62 },
+    { id: 'sop_3d_grigio',        brand: 'SOPREMAPOOL',       collection: '3D',            name: 'Sensitive Grigio',    code: '156988/SSGM', thickness: '1,8 mm', finish: 'Rilievo 3D Laccato',   pattern: 'stone', color: '#64748b', priceEur: 62 },
+    { id: 'sop_3d_bianco',        brand: 'SOPREMAPOOL',       collection: '3D',            name: 'Sensitive Bianco',    code: '156988/SSHB', thickness: '1,8 mm', finish: 'Rilievo 3D Laccato',   pattern: 'stone', color: '#f1f5f9', priceEur: 62 },
+    { id: 'sop_des_marbella_blu', brand: 'SOPREMAPOOL',       collection: 'DESIGN',        name: 'Marbella Blu',        code: '156975/MMB',  thickness: '1,5 mm', finish: 'Stampato Marmo Laccato',pattern:'stone', color: '#0284c7', priceEur: 50 },
+    { id: 'sop_des_mosaico',      brand: 'SOPREMAPOOL',       collection: 'DESIGN',        name: 'Mosaico Blu',         code: '156975/MNB',  thickness: '1,5 mm', finish: 'Stampato Mosaico',     pattern: 'tile',  color: '#0ea5e9', priceEur: 50 },
+    { id: 'sop_prem_darkblue',    brand: 'SOPREMAPOOL',       collection: 'PREMIUM',       name: 'Dark Blue',           code: '156967/DB',   thickness: '1,5 mm', finish: 'Monocolore Laccato',   pattern: 'smooth',color: '#1e3a8a', priceEur: 45 },
+    { id: 'sop_prem_cemento',     brand: 'SOPREMAPOOL',       collection: 'PREMIUM',       name: 'Grigio Cemento',      code: '156967/GM',   thickness: '1,5 mm', finish: 'Monocolore Laccato',   pattern: 'smooth',color: '#64748b', priceEur: 45 },
+    { id: 'sop_one_zaffiro',      brand: 'SOPREMAPOOL',       collection: 'ONE',           name: 'Azzurro Zaffiro',     code: '156966/BS',   thickness: '1,5 mm', finish: 'Monocolore Standard',  pattern: 'smooth',color: '#2563eb', priceEur: 39 },
+
+    // --- RENOLIT ALKORPLAN ---
+    { id: 'ren_touch_relax',      brand: 'RENOLIT ALKORPLAN', collection: 'TOUCH',         name: 'Relax (Sabbia 3D)',   code: '35517202',    thickness: '2,0 mm', finish: '3D Rilievo Pietra',    pattern: 'stone', color: '#d6c7a9', priceEur: 67 },
+    { id: 'ren_touch_elegance',   brand: 'RENOLIT ALKORPLAN', collection: 'TOUCH',         name: 'Elegance (Ardesia)',  code: '35517203',    thickness: '2,0 mm', finish: '3D Rilievo Pietra',    pattern: 'stone', color: '#334155', priceEur: 67 },
+    { id: 'ren_touch_sublime',    brand: 'RENOLIT ALKORPLAN', collection: 'TOUCH',         name: 'Sublime (Travertino)',code: '35517205',    thickness: '2,0 mm', finish: '3D Rilievo Pietra',    pattern: 'stone', color: '#cbd5e1', priceEur: 67 },
+    { id: 'ren_cer_selene',       brand: 'RENOLIT ALKORPLAN', collection: 'CERAMICS',      name: 'Selene',              code: '35517401',    thickness: '2,0 mm', finish: '3D Mosaico Ceramica',  pattern: 'tile',  color: '#67e8f9', priceEur: 69 },
+    { id: 'ren_vogue_tropical',   brand: 'RENOLIT ALKORPLAN', collection: 'VOGUE',         name: 'Tropical',            code: '35517302',    thickness: '2,0 mm', finish: '3D Design Architettonico',pattern:'tile',color: '#2dd4bf', priceEur: 68 },
+    { id: 'ren_2000_adriatico',   brand: 'RENOLIT ALKORPLAN', collection: '2000',          name: 'Blu Adriatico',       code: '35216202',    thickness: '1,5 mm', finish: 'Monocolore Laccato',   pattern: 'smooth',color: '#0284c7', priceEur: 47 },
+    { id: 'ren_1000_azzurro',     brand: 'RENOLIT ALKORPLAN', collection: '1000',          name: 'Azzurro',             code: '35116201',    thickness: '1,5 mm', finish: 'Monocolore Standard',  pattern: 'smooth',color: '#38bdf8', priceEur: 39 },
+
+    // --- ALTRI MARCHI INTERNAZIONALI (Haogenplast, CGT, DLW, APF, Latham) ---
+    { id: 'hao_stoneflex_royal',  brand: 'Haogenplast',       collection: 'StoneFlex 3D',  name: 'Royal Blue',          code: 'SF-3D-RB',    thickness: '1,8 mm', finish: '3D Goffrato Pietra',   pattern: 'stone', color: '#1d4ed8', priceEur: 59 },
+    { id: 'cgt_aquasense_ocean',  brand: 'CGT Alkor',         collection: 'Aquasense',     name: 'Oceanic Slate',       code: 'CGT-AQ-04',   thickness: '1,5 mm', finish: '3D Textured',          pattern: 'stone', color: '#0f766e', priceEur: 55 },
+    { id: 'dlw_delifol_ngp',      brand: 'DLW delifol',       collection: 'NGP Public',    name: 'Pool Blue',           code: 'DLW-NGP-01',  thickness: '1,5 mm', finish: 'Piscine Pubbliche',    pattern: 'smooth',color: '#0284c7', priceEur: 49 },
+    { id: 'apf_dreamliner_75',    brand: 'APF Pool Design',   collection: 'Dreamliner 75', name: 'Bleu France 75/100',  code: 'APF-DL-BF',   thickness: '0,75 mm',finish: 'Liner Prefabbricato FR',pattern:'smooth',color: '#38bdf8', priceEur: 29 },
+    { id: 'latham_truestone_us',  brand: 'Latham Pool (US)',  collection: 'TrueStone 27mil',name:'Caribbean Reef',      code: 'LTH-CR-27',   thickness: '27 mil', finish: 'Vinyl Liner US',       pattern: 'tile',  color: '#0ea5e9', priceEur: 34 }
+];
+
+function getSelectedLiner() {
+    const id = document.getElementById('selectedLinerId')?.value;
+    return LINER_CATALOG.find(item => item.id === id) || LINER_CATALOG[0];
+}
+
+function initLinerFilters() {
+    const brandSel = document.getElementById('filterBrand');
+    if (!brandSel) return;
+    const brands = [...new Set(LINER_CATALOG.map(x => x.brand))];
+    brandSel.innerHTML = `<option value="ALL">Tutte le Marche (${brands.length})</option>` +
+        brands.map(b => `<option value="${b}">${b}</option>`).join('');
+    updateCollectionFilterOptions();
+}
+
+function updateCollectionFilterOptions() {
+    const brandVal = document.getElementById('filterBrand')?.value || 'ALL';
+    const collSel = document.getElementById('filterCollection');
+    if (!collSel) return;
+
+    const filtered = brandVal === 'ALL'
+        ? LINER_CATALOG
+        : LINER_CATALOG.filter(x => x.brand === brandVal);
+    const collections = [...new Set(filtered.map(x => x.collection))];
+
+    collSel.innerHTML = `<option value="ALL">Tutte le Collezioni</option>` +
+        collections.map(c => `<option value="${c}">${c}</option>`).join('');
+}
+
+function onBrandFilterChange() {
+    updateCollectionFilterOptions();
+    renderLinerCatalogTable();
+}
+
+function renderLinerCatalogTable() {
+    const tbody = document.getElementById('linerCatalogBody');
+    const banner = document.getElementById('selectedLinerBanner');
+    if (!tbody) return;
+
+    const selected = getSelectedLiner();
+    const region = document.getElementById('regionSelect')?.value || 'IT';
+    const rate = region === 'US' ? 1.1 : 1.0;
+
+    if (banner && selected) {
+        banner.innerHTML = `
+            <div style="display:flex; align-items:center; gap:10px;">
+                <span class="swatch-box" style="background:${selected.color};"></span>
+                <div>
+                    <strong style="color:#38bdf8;">${selected.brand} — ${selected.collection} ${selected.name}</strong>
+                    <div style="font-size:11.5px; color:#94a3b8;">Cod. ${selected.code} • ${selected.finish} • Spessore ${selected.thickness}</div>
+                </div>
+            </div>
+            <div style="font-weight:800; color:#f8fafc;">${formatMoney(Math.round(selected.priceEur * rate), region)}/m²</div>
+        `;
+    }
+
+    const brandVal = document.getElementById('filterBrand')?.value || 'ALL';
+    const collVal  = document.getElementById('filterCollection')?.value || 'ALL';
+    const search   = (document.getElementById('filterSearch')?.value || '').trim().toLowerCase();
+
+    const rows = LINER_CATALOG.filter(item => {
+        if (brandVal !== 'ALL' && item.brand !== brandVal) return false;
+        if (collVal !== 'ALL' && item.collection !== collVal) return false;
+        if (search) {
+            const hay = `${item.brand} ${item.collection} ${item.name} ${item.code} ${item.finish}`.toLowerCase();
+            if (!hay.includes(search)) return false;
+        }
+        return true;
+    });
+
+    if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#94a3b8; padding:14px;">Nessun rivestimento trovato con questi filtri.</td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = rows.map(item => {
+        const isSelected = item.id === selected.id;
+        const unitPrice = Math.round(item.priceEur * rate);
+        return `
+            <tr class="${isSelected ? 'selected' : ''}" onclick="selectLinerFromCatalog('${item.id}')">
+                <td><span class="swatch-box" style="background:${item.color};"></span></td>
+                <td>
+                    <div style="font-weight:700; color:#f8fafc;">${item.brand}</div>
+                    <span class="badge-tag">${item.collection}</span>
+                </td>
+                <td>
+                    <div style="font-weight:700; color:${isSelected ? '#38bdf8' : '#e2e8f0'};">${item.name}</div>
+                    <div style="font-size:11px; color:#94a3b8;">Art. ${item.code}</div>
+                </td>
+                <td>
+                    <div style="color:#cbd5e1;">${item.finish}</div>
+                    <div style="font-size:11px; color:#94a3b8;">Spessore: ${item.thickness}</div>
+                </td>
+                <td style="text-align:right; font-weight:700; color:#f8fafc;">
+                    ${formatMoney(unitPrice, region)}
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function selectLinerFromCatalog(linerId) {
+    const input = document.getElementById('selectedLinerId');
+    if (input) input.value = linerId;
+    updateAll();
+}
+
+// =========================================================================
+// 2. MOTORE 3D THREE.JS (PoolScene3D) CON TEXTURE DINAMICHE DA CATALOGO
+// =========================================================================
+const PoolScene3D = (() => {
+    let scene, camera, renderer, controls, poolRoot;
+    let waterSurfaceMesh = null;
+    let targetCamPos = null;
+    let targetLookAt = null;
+    let currentPoolSpan = 8;
+    const textureCache = {};
+
+    function init(containerId) {
+        const container = document.getElementById(containerId);
+        if (!container || typeof THREE === 'undefined') return;
+
+        const width = container.clientWidth || 480;
+        const height = container.clientHeight || 360;
+
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x070b14);
+
+        camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 200);
+        camera.position.set(11, 8.5, 12);
+
+        renderer = new THREE.WebGLRenderer({
+            antialias: true,
+            powerPreference: 'high-performance',
+            preserveDrawingBuffer: true
+        });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(width, height);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+        container.innerHTML = '';
+        container.appendChild(renderer.domElement);
+
+        if (THREE.OrbitControls) {
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.06;
+            controls.enablePan = false;
+            controls.minDistance = 4.5;
+            controls.maxDistance = 32;
+            controls.maxPolarAngle = Math.PI * 0.47;
+            controls.target.set(0, 0, 0);
+            controls.addEventListener('start', () => {
+                targetCamPos = null;
+                targetLookAt = null;
+            });
+            controls.update();
+        }
+
+        scene.add(new THREE.AmbientLight(0xdbeafe, 0.75));
+        scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 0.55));
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
+        dirLight.position.set(12, 18, 10);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 1024;
+        dirLight.shadow.mapSize.height = 1024;
+        dirLight.shadow.camera.near = 2;
+        dirLight.shadow.camera.far = 50;
+        const d = 15;
+        dirLight.shadow.camera.left = -d;
+        dirLight.shadow.camera.right = d;
+        dirLight.shadow.camera.top = d;
+        dirLight.shadow.camera.bottom = -d;
+        scene.add(dirLight);
+
+        poolRoot = new THREE.Group();
+        scene.add(poolRoot);
+
+        window.addEventListener('resize', () => resize(containerId));
+        animate();
+    }
+
+    function makeCanvas(size = 512) {
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        return canvas;
+    }
+
+    function getCopingColor(poolType) {
+        switch (poolType) {
+            case 'sfioratore': return 0xe2e8f0;
+            case 'fuoriterra': return 0x94a3b8;
+            case 'skimmer':
+            default: return 0xcbd5e1;
+        }
+    }
+
+    function getSolariumTexture() {
+        if (textureCache.solarium) return textureCache.solarium;
+        const canvas = makeCanvas(512);
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(0, 0, 512, 512);
+
+        for (let i = 0; i < 3500; i++) {
+            const x = Math.random() * 512;
+            const y = Math.random() * 512;
+            const alpha = Math.random() * 0.08;
+            ctx.fillStyle = Math.random() > 0.5 ? `rgba(255,255,255,${alpha})` : `rgba(15,23,42,${alpha})`;
+            ctx.fillRect(x, y, 2, 2);
+        }
+
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+        ctx.lineWidth = 3;
+        for (let g = 0; g <= 512; g += 128) {
+            ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, 512); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(512, g); ctx.stroke();
+        }
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.anisotropy = 4;
+        textureCache.solarium = tex;
+        return tex;
+    }
+
+    function getCustomLinerTexture(hexColor, pattern = 'smooth') {
+        const key = `liner_${hexColor}_${pattern}`;
+        if (textureCache[key]) return textureCache[key];
+
+        const canvas = makeCanvas(512);
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = hexColor || '#38bdf8';
+        ctx.fillRect(0, 0, 512, 512);
+
+        if (pattern === 'stone') {
+            for (let i = 0; i < 110; i++) {
+                const x = Math.random() * 512;
+                const y = Math.random() * 512;
+                const r = 10 + Math.random() * 36;
+                const grad = ctx.createRadialGradient(x, y, 1, x, y, r);
+                grad.addColorStop(0, Math.random() > 0.4 ? 'rgba(255,255,255,0.14)' : 'rgba(15,23,42,0.12)');
+                grad.addColorStop(1, 'rgba(255,255,255,0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(x, y, r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        } else if (pattern === 'tile') {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+            ctx.lineWidth = 3;
+            for (let g = 0; g <= 512; g += 64) {
+                ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, 512); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(512, g); ctx.stroke();
+            }
+            for (let x = 0; x < 512; x += 64) {
+                for (let y = 0; y < 512; y += 64) {
+                    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.06)';
+                    ctx.fillRect(x + 2, y + 2, 60, 60);
+                }
+            }
+        } else if (pattern === 'pearl') {
+            for (let i = 0; i < 900; i++) {
+                const x = Math.random() * 512;
+                const y = Math.random() * 512;
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+                ctx.fillRect(x, y, 3, 3);
+            }
+        } else {
+            for (let i = 0; i < 1600; i++) {
+                const x = Math.random() * 512;
+                const y = Math.random() * 512;
+                ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.04)' : 'rgba(15,23,42,0.05)';
+                ctx.fillRect(x, y, 2, 2);
+            }
+        }
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(3, 2);
+        tex.anisotropy = 4;
+        textureCache[key] = tex;
+        return tex;
+    }
+
+    function getWaterBumpTexture() {
+        if (textureCache.waterBump) return textureCache.waterBump;
+        const canvas = makeCanvas(256);
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#808080';
+        ctx.fillRect(0, 0, 256, 256);
+
+        for (let y = 0; y < 256; y += 8) {
+            ctx.strokeStyle = 'rgba(220, 220, 220, 0.22)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            for (let x = 0; x <= 256; x += 16) {
+                const waveY = y + Math.sin((x / 256) * Math.PI * 4 + y * 0.05) * 3;
+                if (x === 0) ctx.moveTo(x, waveY);
+                else ctx.lineTo(x, waveY);
+            }
+            ctx.stroke();
+        }
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(4, 3);
+        textureCache.waterBump = tex;
+        return tex;
+    }
+
+    function disposeMaterial(mat) {
+        if (!mat) return;
+        if (mat.map && mat.map.isTexture && !Object.values(textureCache).includes(mat.map)) {
+            mat.map.dispose();
+        }
+        mat.dispose();
+    }
+
+    function disposeGroup(group) {
+        if (!group) return;
+        group.traverse(obj => {
+            if (obj.geometry) obj.geometry.dispose();
+            if (obj.material) {
+                if (Array.isArray(obj.material)) obj.material.forEach(disposeMaterial);
+                else disposeMaterial(obj.material);
+            }
+        });
+        while (group.children.length > 0) {
+            group.remove(group.children[0]);
+        }
+    }
+
+    function update(params = {}) {
+        if (!poolRoot) return;
+        disposeGroup(poolRoot);
+        waterSurfaceMesh = null;
+
+        const L = Math.max(2, Math.min(20, parseFloat(params.length) || 8));
+        const W = Math.max(1.5, Math.min(12, parseFloat(params.width) || 4));
+        const H = Math.max(0.7, Math.min(2.5, parseFloat(params.depth) || 1.4));
+        currentPoolSpan = Math.max(L, W);
+
+        const poolType = params.poolType || 'skimmer';
+        const linerColor = params.linerColor || '#38bdf8';
+        const linerPattern = params.linerPattern || 'smooth';
+        const solariumArea = Math.max(0, parseFloat(params.solariumArea) || 0);
+        const hasDivingBoard = Boolean(params.showDivingBoard) && poolType !== 'fuoriterra';
+
+        const wallThickness = 0.25;
+        const copingWidth = 0.35;
+        const copingHeight = 0.06;
+
+        // A. Terreno e solarium
+        const groundSize = Math.max(24, Math.max(L, W) + 14);
+        const groundMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(groundSize, groundSize),
+            new THREE.MeshStandardMaterial({
+                color: poolType === 'fuoriterra' ? 0x1e293b : 0x162032,
+                roughness: 0.9,
+                metalness: 0.05
+            })
+        );
+        groundMesh.rotation.x = -Math.PI / 2;
+        groundMesh.receiveShadow = true;
+        poolRoot.add(groundMesh);
+
+        const margin = solariumArea > 0 ? Math.min(4.5, Math.max(1.0, Math.sqrt(solariumArea) * 0.35)) : 0;
+        if (solariumArea > 0) {
+            const deckL = L + margin * 2;
+            const deckW = W + margin * 2;
+            const solariumTex = getSolariumTexture().clone();
+            solariumTex.needsUpdate = true;
+            solariumTex.repeat.set(Math.max(2, deckL / 2.5), Math.max(2, deckW / 2.5));
+
+            const deckMesh = new THREE.Mesh(
+                new THREE.BoxGeometry(deckL, 0.05, deckW),
+                new THREE.MeshStandardMaterial({
+                    map: solariumTex,
+                    roughness: 0.78,
+                    metalness: 0.06
+                })
+            );
+            deckMesh.position.set(0, 0.025, 0);
+            deckMesh.receiveShadow = true;
+            poolRoot.add(deckMesh);
+        }
+
+        // B. Vasca con texture e colore del liner selezionato
+        const liningMat = new THREE.MeshStandardMaterial({
+            map: getCustomLinerTexture(linerColor, linerPattern),
+            roughness: linerPattern === 'pearl' ? 0.22 : (linerPattern === 'stone' ? 0.55 : 0.38),
+            metalness: linerPattern === 'pearl' ? 0.18 : 0.05,
+            side: THREE.DoubleSide
+        });
+
+        const baseY = poolType === 'fuoriterra' ? 0.05 : -H;
+        const poolGroup = new THREE.Group();
+        poolGroup.position.y = baseY;
+
+        const floor = new THREE.Mesh(new THREE.BoxGeometry(L, wallThickness, W), liningMat);
+        floor.position.set(0, wallThickness / 2, 0);
+        floor.receiveShadow = true;
+        poolGroup.add(floor);
+
+        const longWallGeom = new THREE.BoxGeometry(L + wallThickness * 2, H, wallThickness);
+        [-1, 1].forEach(dirZ => {
+            const wall = new THREE.Mesh(longWallGeom, liningMat);
+            wall.position.set(0, H / 2, dirZ * (W / 2 + wallThickness / 2));
+            wall.castShadow = true;
+            wall.receiveShadow = true;
+            poolGroup.add(wall);
+        });
+
+        const shortWallGeom = new THREE.BoxGeometry(wallThickness, H, W);
+        [-1, 1].forEach(dirX => {
+            const wall = new THREE.Mesh(shortWallGeom, liningMat);
+            wall.position.set(dirX * (L / 2 + wallThickness / 2), H / 2, 0);
+            wall.castShadow = true;
+            wall.receiveShadow = true;
+            poolGroup.add(wall);
+        });
+
+        // C. Bordo perimetrale
+        const copingMat = new THREE.MeshStandardMaterial({
+            color: getCopingColor(poolType),
+            roughness: 0.5,
+            metalness: 0.1
+        });
+        const topY = H + copingHeight / 2;
+
+        const cLongGeom = new THREE.BoxGeometry(L + copingWidth * 2, copingHeight, copingWidth);
+        [-1, 1].forEach(dirZ => {
+            const c = new THREE.Mesh(cLongGeom, copingMat);
+            c.position.set(0, topY, dirZ * (W / 2 + copingWidth / 2));
+            c.castShadow = true;
+            c.receiveShadow = true;
+            poolGroup.add(c);
+        });
+
+        const cShortGeom = new THREE.BoxGeometry(copingWidth, copingHeight, W);
+        [-1, 1].forEach(dirX => {
+            const c = new THREE.Mesh(cShortGeom, copingMat);
+            c.position.set(dirX * (L / 2 + copingWidth / 2), topY, 0);
+            c.castShadow = true;
+            c.receiveShadow = true;
+            poolGroup.add(c);
+        });
+
+        // D. Struttura esterna fuori terra
+        if (poolType === 'fuoriterra') {
+            const outerGroup = new THREE.Group();
+            const panelMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.72, metalness: 0.15 });
+            const strutMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.65 });
+            const outerOffset = wallThickness + 0.015;
+
+            const longSkinGeom = new THREE.BoxGeometry(L + outerOffset * 2, H, 0.03);
+            [-1, 1].forEach(dirZ => {
+                const skin = new THREE.Mesh(longSkinGeom, panelMat);
+                skin.position.set(0, H / 2, dirZ * (W / 2 + outerOffset));
+                skin.castShadow = true;
+                outerGroup.add(skin);
+            });
+
+            const shortSkinGeom = new THREE.BoxGeometry(0.03, H, W + outerOffset * 2);
+            [-1, 1].forEach(dirX => {
+                const skin = new THREE.Mesh(shortSkinGeom, panelMat);
+                skin.position.set(dirX * (L / 2 + outerOffset), H / 2, 0);
+                skin.castShadow = true;
+                outerGroup.add(skin);
+            });
+
+            const postCount = Math.max(3, Math.floor(L / 1.35) + 1);
+            const postGeom = new THREE.BoxGeometry(0.08, H + 0.02, 0.10);
+            for (let i = 0; i < postCount; i++) {
+                const t = postCount === 1 ? 0.5 : i / (postCount - 1);
+                const xPos = -L / 2 + L * t;
+                [-1, 1].forEach(dirZ => {
+                    const post = new THREE.Mesh(postGeom, strutMat);
+                    post.position.set(xPos, H / 2, dirZ * (W / 2 + outerOffset + 0.04));
+                    post.castShadow = true;
+                    outerGroup.add(post);
+                });
+            }
+
+            const shortPostCount = Math.max(2, Math.floor(W / 1.35) + 1);
+            const shortPostGeom = new THREE.BoxGeometry(0.10, H + 0.02, 0.08);
+            for (let i = 0; i < shortPostCount; i++) {
+                const t = shortPostCount === 1 ? 0.5 : i / (shortPostCount - 1);
+                const zPos = -W / 2 + W * t;
+                [-1, 1].forEach(dirX => {
+                    const post = new THREE.Mesh(shortPostGeom, strutMat);
+                    post.position.set(dirX * (L / 2 + outerOffset + 0.04), H / 2, zPos);
+                    post.castShadow = true;
+                    outerGroup.add(post);
+                });
+            }
+            poolGroup.add(outerGroup);
+        }
+
+        // E. Acqua (trasparente per lasciar intravedere la tonalità del liner sottostante)
+        const waterHeight = Math.max(0.2, poolType === 'sfioratore' ? H - 0.019 : H - 0.14);
+        const waterTopY = wallThickness + waterHeight;
+        const waterMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(L - 0.02, waterHeight, W - 0.02),
+            new THREE.MeshPhysicalMaterial({
+                color: 0x38bdf8,
+                bumpMap: getWaterBumpTexture(),
+                bumpScale: 0.015,
+                transparent: true,
+                opacity: 0.52,
+                roughness: 0.12,
+                metalness: 0.05,
+                reflectivity: 0.85
+            })
+        );
+        waterMesh.position.set(0, wallThickness + waterHeight / 2, 0);
+        poolGroup.add(waterMesh);
+        waterSurfaceMesh = waterMesh;
+
+        // F. Gradini interni (lato sinistro -L/2)
+        if (params.showSteps !== false) {
+            const stepCount = Math.max(3, Math.min(5, Math.round(H / 0.32)));
+            const stepHeight = (H - wallThickness) / stepCount;
+            const stepDepth = 0.30;
+            const stepsWidth = Math.min(2.2, Math.max(1.0, W * 0.65));
+
+            const stepsGroup = new THREE.Group();
+            const stepMat = liningMat.clone();
+            stepMat.color.offsetHSL(0, 0, 0.04);
+
+            for (let i = 0; i < stepCount; i++) {
+                const currentHeight = stepHeight * (i + 1);
+                const currentDepth = stepDepth * (stepCount - i);
+                const stepMesh = new THREE.Mesh(
+                    new THREE.BoxGeometry(currentDepth, currentHeight, stepsWidth),
+                    stepMat
+                );
+                stepMesh.position.set(-L / 2 + currentDepth / 2, wallThickness + currentHeight / 2, 0);
+                stepMesh.castShadow = true;
+                stepMesh.receiveShadow = true;
+                stepsGroup.add(stepMesh);
+            }
+            poolGroup.add(stepsGroup);
+        }
+
+        // G. Canalina di sfioro
+        if (poolType === 'sfioratore') {
+            const channelGroup = new THREE.Group();
+            const channelWidth = 0.22;
+            const channelDepth = 0.07;
+            const channelTopY = H - 0.015;
+            const troughMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7, metalness: 0.1 });
+            const grateMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.45, metalness: 0.1 });
+
+            const longSpan = Math.max(0.5, L - channelWidth * 2);
+            const longTroughGeom = new THREE.BoxGeometry(longSpan, channelDepth, channelWidth);
+            [-1, 1].forEach(dirZ => {
+                const zPos = dirZ * (W / 2 - channelWidth / 2);
+                const trough = new THREE.Mesh(longTroughGeom, troughMat);
+                trough.position.set(0, channelTopY - channelDepth / 2, zPos);
+                channelGroup.add(trough);
+
+                const slatCount = Math.min(24, Math.max(6, Math.floor(longSpan / 0.35)));
+                const slatSpacing = longSpan / slatCount;
+                const slatGeom = new THREE.BoxGeometry(0.05, 0.02, channelWidth * 0.92);
+                for (let i = 0; i <= slatCount; i++) {
+                    const slat = new THREE.Mesh(slatGeom, grateMat);
+                    slat.position.set(-longSpan / 2 + i * slatSpacing, channelTopY + 0.005, zPos);
+                    channelGroup.add(slat);
+                }
+            });
+
+            const shortSpan = Math.max(0.5, W - channelWidth * 2);
+            const shortTroughGeom = new THREE.BoxGeometry(channelWidth, channelDepth, shortSpan);
+            [-1, 1].forEach(dirX => {
+                const xPos = dirX * (L / 2 - channelWidth / 2);
+                const trough = new THREE.Mesh(shortTroughGeom, troughMat);
+                trough.position.set(xPos, channelTopY - channelDepth / 2, 0);
+                channelGroup.add(trough);
+
+                const slatCount = Math.min(16, Math.max(4, Math.floor(shortSpan / 0.35)));
+                const slatSpacing = shortSpan / slatCount;
+                const slatGeom = new THREE.BoxGeometry(channelWidth * 0.92, 0.02, 0.05);
+                for (let i = 0; i <= slatCount; i++) {
+                    const slat = new THREE.Mesh(slatGeom, grateMat);
+                    slat.position.set(xPos, channelTopY + 0.005, -shortSpan / 2 + i * slatSpacing);
+                    channelGroup.add(slat);
+                }
+            });
+            poolGroup.add(channelGroup);
+        }
+
+        // H. Impianti (Skimmer, Bocchette, LED)
+        const plantGroup = new THREE.Group();
+        const absTrimMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35, metalness: 0.05 });
+        const darkHousingMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.2 });
+        const ledLensMat = new THREE.MeshStandardMaterial({
+            color: 0xe0f2fe,
+            emissive: 0x38bdf8,
+            emissiveIntensity: 0.85,
+            roughness: 0.15
+        });
+
+        const skimmerCount = L > 10 ? 3 : (L > 6 ? 2 : 1);
+        const jetsCount = Math.max(2, Math.ceil((L * 2 + W * 2) / 4));
+        const ledCount = L > 10 ? 3 : (L > 6 ? 2 : 1);
+        const isClearOfSteps = (x, z) => !(x < -L / 2 + 1.35 && Math.abs(z) < 1.2);
+
+        if (poolType === 'skimmer') {
+            const skimmerY = Math.min(H - 0.14, waterTopY - 0.06);
+            const skimmerZ = -W / 2 + 0.025;
+            for (let i = 0; i < skimmerCount; i++) {
+                const t = skimmerCount === 1 ? 0.5 : (i + 1) / (skimmerCount + 1);
+                const xPos = -L / 2 + L * t;
+                if (!isClearOfSteps(xPos, skimmerZ)) continue;
+
+                const skimmerAssembly = new THREE.Group();
+                skimmerAssembly.add(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.04), absTrimMat));
+                const throat = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.14, 0.05), darkHousingMat);
+                throat.position.set(0, 0.01, 0.005);
+                skimmerAssembly.add(throat);
+                skimmerAssembly.position.set(xPos, skimmerY, skimmerZ);
+                plantGroup.add(skimmerAssembly);
+            }
+        }
+
+        const jetY = Math.max(wallThickness + 0.3, waterTopY - 0.38);
+        const jetZ = W / 2 - 0.025;
+        const frontJets = Math.max(2, Math.min(6, jetsCount));
+        for (let i = 0; i < frontJets; i++) {
+            const t = frontJets === 1 ? 0.5 : (i + 1) / (frontJets + 1);
+            const xPos = -L / 2 + L * t;
+            if (!isClearOfSteps(xPos, jetZ)) continue;
+
+            const jetAssembly = new THREE.Group();
+            const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.035, 16), absTrimMat);
+            collar.rotation.x = Math.PI / 2;
+            jetAssembly.add(collar);
+            jetAssembly.position.set(xPos, jetY, jetZ);
+            plantGroup.add(jetAssembly);
+        }
+
+        const ledY = Math.max(wallThickness + 0.45, waterTopY - 0.55);
+        const ledZ = W / 2 - 0.02;
+        for (let i = 0; i < ledCount; i++) {
+            const t = (i + 0.5) / ledCount;
+            const xPos = -L / 2 + L * t;
+            if (!isClearOfSteps(xPos, ledZ)) continue;
+
+            const ledAssembly = new THREE.Group();
+            const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.03, 20), absTrimMat);
+            bezel.rotation.x = Math.PI / 2;
+            ledAssembly.add(bezel);
+
+            const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.035, 20), ledLensMat);
+            lens.rotation.x = Math.PI / 2;
+            lens.position.z = -0.004;
+            ledAssembly.add(lens);
+            ledAssembly.position.set(xPos, ledY, ledZ);
+            plantGroup.add(ledAssembly);
+        }
+        poolGroup.add(plantGroup);
+
+        // I. Scaletta (a ponte su fuori terra, standard su interrata)
+        if (params.showLadder !== false) {
+            const ladderGroup = new THREE.Group();
+            const steelMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.25, metalness: 0.85 });
+            const treadMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.65, metalness: 0.15 });
+
+            const ladderSpan = 0.52;
+            const railTopHeight = 0.48;
+            const wallInnerX = L / 2;
+            const ladderZ = hasDivingBoard ? -Math.max(0.65, W * 0.22) : 0;
+
+            if (poolType === 'fuoriterra') {
+                const outerFootX = wallInnerX + copingWidth + 0.58;
+                const innerFootX = wallInnerX - 0.16;
+                [-1, 1].forEach(side => {
+                    const zPos = ladderZ + side * (ladderSpan / 2);
+                    const bridgeCurve = new THREE.CatmullRomCurve3([
+                        new THREE.Vector3(innerFootX, wallThickness + 0.06, zPos),
+                        new THREE.Vector3(innerFootX, H - 0.05, zPos),
+                        new THREE.Vector3(wallInnerX + copingWidth * 0.5, H + railTopHeight, zPos),
+                        new THREE.Vector3(outerFootX - 0.12, H - 0.05, zPos),
+                        new THREE.Vector3(outerFootX, 0.0, zPos)
+                    ]);
+                    const railMesh = new THREE.Mesh(new THREE.TubeGeometry(bridgeCurve, 28, 0.022, 10, false), steelMat);
+                    railMesh.castShadow = true;
+                    ladderGroup.add(railMesh);
+                });
+
+                const stepsCount = Math.max(3, Math.min(4, Math.round(H / 0.35)));
+                for (let r = 0; r < stepsCount; r++) {
+                    const ratio = (r + 1) / (stepsCount + 1);
+                    const stepY = H * (1 - ratio);
+                    if (stepY <= wallThickness + 0.1) continue;
+
+                    const inRung = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.024, ladderSpan), treadMat);
+                    inRung.position.set(innerFootX, stepY, ladderZ);
+                    ladderGroup.add(inRung);
+
+                    const outX = (wallInnerX + copingWidth + 0.18) + ratio * 0.38;
+                    const outRung = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.024, ladderSpan), treadMat);
+                    outRung.position.set(outX, stepY, ladderZ);
+                    ladderGroup.add(outRung);
+                }
+            } else {
+                const railReachOut = 0.28;
+                [-1, 1].forEach(side => {
+                    const zPos = ladderZ + side * (ladderSpan / 2);
+                    const curve = new THREE.CatmullRomCurve3([
+                        new THREE.Vector3(wallInnerX - 0.14, wallThickness + 0.08, zPos),
+                        new THREE.Vector3(wallInnerX - 0.14, H - 0.06, zPos),
+                        new THREE.Vector3(wallInnerX - 0.02, H + 0.05, zPos),
+                        new THREE.Vector3(wallInnerX + copingWidth + railReachOut * 0.45, H + railTopHeight * 0.85, zPos),
+                        new THREE.Vector3(wallInnerX + copingWidth + railReachOut, H + copingHeight + 0.02, zPos)
+                    ]);
+                    const railMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 20, 0.022, 10, false), steelMat);
+                    railMesh.castShadow = true;
+                    ladderGroup.add(railMesh);
+                });
+
+                const firstRungY = Math.min(H - 0.28, wallThickness + waterHeight - 0.22);
+                for (let r = 0; r < 3; r++) {
+                    const rungY = firstRungY - r * 0.24;
+                    if (rungY <= wallThickness + 0.12) break;
+                    const rungMesh = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.024, ladderSpan), treadMat);
+                    rungMesh.position.set(wallInnerX - 0.14, rungY, ladderZ);
+                    ladderGroup.add(rungMesh);
+                }
+            }
+            poolGroup.add(ladderGroup);
+        }
+
+        poolRoot.add(poolGroup);
+
+        // J. Trampolino nella zona profonda (+L/2)
+        if (hasDivingBoard) {
+            const boardGroup = new THREE.Group();
+            const boardMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3, metalness: 0.08 });
+            const supportMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.25, metalness: 0.85 });
+
+            const deckTopY = 0.05;
+            const boardY = deckTopY + 0.34;
+            const boardZ = Math.max(0.65, W * 0.22);
+            const boardCenterX = L / 2 + copingWidth + 0.35;
+
+            const plank = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.045, 0.46), boardMat);
+            plank.position.set(boardCenterX, boardY, boardZ);
+            plank.castShadow = true;
+            boardGroup.add(plank);
+
+            const legHeight = boardY - deckTopY;
+            [-0.16, 0.16].forEach(zOffset => {
+                [0.25, 0.75].forEach(xRel => {
+                    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, legHeight, 12), supportMat);
+                    leg.position.set(boardCenterX + xRel, deckTopY + legHeight / 2, boardZ + zOffset);
+                    leg.castShadow = true;
+                    boardGroup.add(leg);
+                });
+            });
+            poolRoot.add(boardGroup);
+        }
+
+        // K. Doccia bordo piscina
+        const showerMode = params.solarShower || 'none';
+        if (showerMode !== 'none' && solariumArea > 0) {
+            const showerGroup = new THREE.Group();
+            const isLuxury = showerMode === 'luxury';
+            const columnMat = new THREE.MeshStandardMaterial({
+                color: isLuxury ? 0x1e293b : 0xcbd5e1,
+                roughness: isLuxury ? 0.35 : 0.28,
+                metalness: isLuxury ? 0.45 : 0.8
+            });
+            const headMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.2, metalness: 0.85 });
+
+            const poleHeight = 2.05;
+            const basePlate = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.02, 0.24), columnMat);
+            basePlate.position.set(0, 0.01, 0);
+            showerGroup.add(basePlate);
+
+            if (isLuxury) {
+                const curve = new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(0, 0.02, 0),
+                    new THREE.Vector3(-0.04, poleHeight * 0.45, -0.04),
+                    new THREE.Vector3(-0.18, poleHeight * 0.85, -0.18),
+                    new THREE.Vector3(-0.34, poleHeight, -0.34)
+                ]);
+                const curvedPole = new THREE.Mesh(new THREE.TubeGeometry(curve, 20, 0.032, 12, false), columnMat);
+                curvedPole.castShadow = true;
+                showerGroup.add(curvedPole);
+
+                const head = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.025, 24), headMat);
+                head.position.set(-0.36, poleHeight - 0.02, -0.36);
+                head.rotation.z = 0.2;
+                head.rotation.x = -0.2;
+                showerGroup.add(head);
+            } else {
+                const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, poleHeight, 16), columnMat);
+                pole.position.set(0, poleHeight / 2 + 0.01, 0);
+                pole.castShadow = true;
+                showerGroup.add(pole);
+
+                const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.26, 12), headMat);
+                arm.rotation.z = Math.PI / 2 - 0.15;
+                arm.rotation.y = Math.PI / 4;
+                arm.position.set(-0.08, poleHeight - 0.04, -0.08);
+                showerGroup.add(arm);
+
+                const head = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.05, 0.05, 18), headMat);
+                head.position.set(-0.18, poleHeight - 0.09, -0.18);
+                head.rotation.z = 0.35;
+                head.rotation.x = -0.35;
+                showerGroup.add(head);
+            }
+
+            showerGroup.position.set(L / 2 + margin * 0.55, 0.05, W / 2 + margin * 0.55);
+            poolRoot.add(showerGroup);
+        }
+    }
+
+    function setCameraPreset(preset) {
+        if (!camera || !controls) return;
+        const spanFactor = Math.max(1, currentPoolSpan / 8);
+        if (preset === 'top') {
+            targetCamPos = new THREE.Vector3(0, 15 * spanFactor, 0.01);
+            targetLookAt = new THREE.Vector3(0, 0, 0);
+        } else if (preset === 'detail') {
+            targetCamPos = new THREE.Vector3(6.2 * spanFactor, 3.8 * spanFactor, 6.2 * spanFactor);
+            targetLookAt = new THREE.Vector3(-1.2, -0.3, 0);
+        } else {
+            targetCamPos = new THREE.Vector3(11 * spanFactor, 8.5 * spanFactor, 12 * spanFactor);
+            targetLookAt = new THREE.Vector3(0, 0, 0);
+        }
+    }
+
+    function captureImage(mimeType = 'image/jpeg', quality = 0.9) {
+        if (!renderer || !scene || !camera) return null;
+        if (controls) controls.update();
+        renderer.render(scene, camera);
+        return renderer.domElement.toDataURL(mimeType, quality);
+    }
+
+    function resize(containerId) {
+        const container = document.getElementById(containerId);
+        if (!container || !renderer || !camera) return;
+        const width = container.clientWidth || 480;
+        const height = container.clientHeight || 360;
+        camera.aspect = width / height;
+        camera.updateProjectionMatrix();
+        renderer.setSize(width, height);
+    }
+
+    function animate() {
+        requestAnimationFrame(animate);
+        if (targetCamPos && camera && controls) {
+            camera.position.lerp(targetCamPos, 0.1);
+            if (targetLookAt) controls.target.lerp(targetLookAt, 0.1);
+            if (camera.position.distanceTo(targetCamPos) < 0.03) {
+                camera.position.copy(targetCamPos);
+                if (targetLookAt) controls.target.copy(targetLookAt);
+                targetCamPos = null;
+                targetLookAt = null;
+            }
+        }
+        if (waterSurfaceMesh && waterSurfaceMesh.material && waterSurfaceMesh.material.bumpMap) {
+            waterSurfaceMesh.material.bumpMap.offset.x = (waterSurfaceMesh.material.bumpMap.offset.x + 0.0008) % 1;
+            waterSurfaceMesh.material.bumpMap.offset.y = (waterSurfaceMesh.material.bumpMap.offset.y + 0.0005) % 1;
+        }
+        if (controls) controls.update();
+        if (renderer && scene && camera) renderer.render(scene, camera);
+    }
+
+    return { init, update, setCameraPreset, resize, captureImage };
+})();
+
+// =========================================================================
+// 3. MOTORE PREVENTIVO, MULTI-REGIONE & PDF
+// =========================================================================
+const REGION_CONFIG = {
+    IT: { locale: 'it-IT', currency: 'EUR', unitSystem: 'SI', vatRate: 0.22, divingBoardPrice: 1450, fx: 1.0 },
+    US: { locale: 'en-US', currency: 'USD', unitSystem: 'imperial', vatRate: 0.0, divingBoardPrice: 1650, fx: 1.1 },
+    FR: { locale: 'fr-FR', currency: 'EUR', unitSystem: 'SI', vatRate: 0.20, divingBoardPrice: 1450, fx: 1.0 }
+};
+
+let captured3DDataUrl = null;
+
+function formatLength(meters, unitSystem = 'SI') {
+    if (unitSystem === 'imperial') return `${(meters * 3.28084).toFixed(1)} ft`;
+    return `${Number(meters).toFixed(2)} m`;
+}
+
+function formatMoney(amount, regionCode = 'IT') {
+    const cfg = REGION_CONFIG[regionCode] || REGION_CONFIG.IT;
+    return new Intl.NumberFormat(cfg.locale, {
+        style: 'currency',
+        currency: cfg.currency,
+        maximumFractionDigits: 0
+    }).format(amount);
+}
+
+function buildQuoteState(regionCode = 'IT') {
+    const cfg = REGION_CONFIG[regionCode] || REGION_CONFIG.IT;
+    const lengthM = Math.max(2, parseFloat(document.getElementById('poolL')?.value) || 8);
+    const widthM  = Math.max(1.5, parseFloat(document.getElementById('poolW')?.value) || 4);
+    const depthM  = Math.max(0.7, parseFloat(document.getElementById('poolH')?.value) || 1.4);
+
+    const poolType     = document.getElementById('poolType')?.value || 'skimmer';
+    const solariumArea = Math.max(0, parseFloat(document.getElementById('solariumArea')?.value) || 0);
+    const solarShower  = document.getElementById('solarShower')?.value || 'none';
+    const showSteps    = Boolean(document.getElementById('poolSteps')?.checked);
+    const showLadder   = Boolean(document.getElementById('poolLadder')?.checked);
+    const liner        = getSelectedLiner();
+
+    const rawDivingBoard     = Boolean(document.getElementById('poolDivingBoard')?.checked);
+    const divingBoardEnabled = rawDivingBoard && poolType !== 'fuoriterra';
+    const divingBoardDepthWarning = divingBoardEnabled && depthM < 1.35;
+
+    // Superficie fondo + pareti (con margine di sfrido saldatura del 10%)
+    const floorArea = lengthM * widthM;
+    const wallsArea = 2 * (lengthM + widthM) * depthM;
+    const linerSqm  = Math.ceil((floorArea + wallsArea) * 1.10);
+
+    const baseStructureCost = Math.round(floorArea * (poolType === 'sfioratore' ? 1150 : (poolType === 'fuoriterra' ? 560 : 820)) * cfg.fx);
+    const linerUnitPrice    = Math.round(liner.priceEur * cfg.fx);
+    const linerTotalCost    = linerSqm * linerUnitPrice;
+    const solariumCost      = Math.round(solariumArea * 65 * cfg.fx);
+    const showerCost        = solarShower === 'luxury' ? Math.round(890 * cfg.fx) : (solarShower === 'standard' ? Math.round(380 * cfg.fx) : 0);
+    const divingCost        = divingBoardEnabled ? cfg.divingBoardPrice : 0;
+
+    const items = [
+        {
+            code: 'STR-VASCA',
+            label: `Struttura vasca ${poolType} (${formatLength(lengthM, cfg.unitSystem)} × ${formatLength(widthM, cfg.unitSystem)} × ${formatLength(depthM, cfg.unitSystem)})`,
+            qty: 1,
+            total: baseStructureCost
+        },
+        {
+            code: liner.code,
+            label: `Rivestimento ${liner.brand} — ${liner.collection} ${liner.name} (${liner.thickness}, ${liner.finish}) — ${linerSqm} m²`,
+            qty: linerSqm,
+            total: linerTotalCost
+        }
+    ];
+
+    if (solariumArea > 0) items.push({ code: 'SOL-DECK', label: `Pavimentazione solarium (${solariumArea.toFixed(1)} m²)`, qty: 1, total: solariumCost });
+    if (showerCost > 0)   items.push({ code: solarShower === 'luxury' ? 'SHW-LUX' : 'SHW-STD', label: solarShower === 'luxury' ? 'Doccia bordo vasca design' : 'Doccia bordo vasca standard', qty: 1, total: showerCost });
+    if (divingBoardEnabled) items.push({ code: 'ACC-TRAMP', label: 'Trampolino zona profonda', qty: 1, total: divingCost });
+
+    const subtotal = items.reduce((acc, row) => acc + row.total, 0);
+    const taxAmount = Math.round(subtotal * cfg.vatRate);
+    const grandTotal = subtotal + taxAmount;
+
+    return {
+        regionCode,
+        liner,
+        dimensions: { lengthM, widthM, depthM },
+        options: { poolType, solariumArea, solarShower, showSteps, showLadder, divingBoardEnabled, rawDivingBoard, divingBoardDepthWarning },
+        items, subtotal, taxAmount, grandTotal
+    };
+}
+
+function selectCameraPreset(preset) {
+    document.querySelectorAll('.camera-preset-btn[id^="camBtn_"]').forEach(btn => btn.classList.remove('active'));
+    const activeBtn = document.getElementById(`camBtn_${preset}`);
+    if (activeBtn) activeBtn.classList.add('active');
+    PoolScene3D.setCameraPreset(preset);
+}
+
+function capture3DForQuote() {
+    const dataUrl = PoolScene3D.captureImage('image/jpeg', 0.9);
+    if (!dataUrl) return;
+    captured3DDataUrl = dataUrl;
+    const preview = document.getElementById('snapshot3DPreview');
+    const status = document.getElementById('snapshot3DStatus');
+    if (preview) { preview.src = dataUrl; preview.style.display = 'block'; }
+    if (status) { status.innerText = 'Vista 3D salvata per il PDF'; status.style.color = '#38bdf8'; }
+}
+
+function updateAll() {
+    const region = document.getElementById('regionSelect')?.value || 'IT';
+    renderLinerCatalogTable();
+    const state = buildQuoteState(region);
+
+    const warnEl = document.getElementById('divingBoardWarning');
+    if (warnEl) {
+        if (state.options.rawDivingBoard && state.options.poolType === 'fuoriterra') {
+            warnEl.style.display = 'block';
+            warnEl.innerText = 'Nota: il trampolino non viene applicato in configurazione fuori terra.';
+        } else if (state.options.divingBoardDepthWarning) {
+            warnEl.style.display = 'block';
+            warnEl.innerText = 'Attenzione: profondità vasca inferiore a 1,35 m per l’uso del trampolino.';
+        } else {
+            warnEl.style.display = 'none';
+        }
+    }
+
+    const tbody = document.getElementById('quoteItemsBody');
+    if (tbody) {
+        tbody.innerHTML = state.items.map(item => `
+            <tr>
+                <td><strong>${item.code}</strong></td>
+                <td>${item.label}</td>
+                <td style="text-align:right;">${item.qty}</td>
+                <td style="text-align:right;">${formatMoney(item.total, region)}</td>
+            </tr>
+        `).join('');
+    }
+
+    document.getElementById('quoteSubtotal').innerText   = formatMoney(state.subtotal, region);
+    document.getElementById('quoteTax').innerText        = formatMoney(state.taxAmount, region);
+    document.getElementById('quoteGrandTotal').innerText = formatMoney(state.grandTotal, region);
+
+    PoolScene3D.update({
+        length: state.dimensions.lengthM,
+        width: state.dimensions.widthM,
+        depth: state.dimensions.depthM,
+        poolType: state.options.poolType,
+        linerColor: state.liner.color,
+        linerPattern: state.liner.pattern,
+        solariumArea: state.options.solariumArea,
+        solarShower: state.options.solarShower,
+        showSteps: state.options.showSteps,
+        showLadder: state.options.showLadder,
+        showDivingBoard: state.options.divingBoardEnabled
+    });
+}
+
+function generatePDF() {
+    if (!window.jspdf || !window.jspdf.jsPDF) return;
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+
+    if (!captured3DDataUrl) {
+        capture3DForQuote();
+    }
+
+    const region = document.getElementById('regionSelect')?.value || 'IT';
+    const state = buildQuoteState(region);
+    const clientName = document.getElementById('clientName')?.value?.trim() || 'Cliente';
+    const projectRef = document.getElementById('projectRef')?.value?.trim() || 'MPQ-001';
+
+    let y = 18;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(16);
+    doc.text('MYPOOLquote — Preventivo Tecnico', 14, y);
+    y += 8;
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    doc.text(`Riferimento: ${projectRef}  |  Cliente: ${clientName}  |  Regione: ${region}`, 14, y);
+    y += 9;
+
+    doc.setFont('helvetica', 'bold');
+    doc.text('Dettaglio lavorazioni e rivestimento', 14, y);
+    y += 6;
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    state.items.forEach(item => {
+        const wrapped = doc.splitTextToSize(`[${item.code}] ${item.label} — ${formatMoney(item.total, region)}`, 180);
+        doc.text(wrapped, 14, y);
+        y += wrapped.length * 5 + 2;
+    });
+
+    y += 4;
+    doc.setFont('helvetica', 'bold');
+    doc.text(`Subtotale: ${formatMoney(state.subtotal, region)}`, 14, y); y += 5;
+    doc.text(`Imposte: ${formatMoney(state.taxAmount, region)}`, 14, y); y += 6;
+    doc.setFontSize(11);
+    doc.text(`Totale preventivo: ${formatMoney(state.grandTotal, region)}`, 14, y);
+    y += 10;
+
+    if (captured3DDataUrl) {
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(10);
+        doc.text('Anteprima 3D configurazione', 14, y);
+        y += 4;
+        doc.addImage(captured3DDataUrl, 'JPEG', 14, y, 180, 95);
+    }
+
+    doc.save(`${projectRef}_preventivo.pdf`);
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+    initLinerFilters();
+    PoolScene3D.init('canvas-container');
+    updateAll();
+});
+</script>
+</body>
+</html>
